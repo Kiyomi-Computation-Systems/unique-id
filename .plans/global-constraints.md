@@ -69,6 +69,11 @@ provisional. They bind until that record is accepted or amended.
   and installs Ubuntu's `guile-3.0`, and asserts the versions and machine type it ends up
   with (ADR-0003). The one exception is the `docs` job, which runs Ubuntu's Chez 9.5.8
   and `cmark-gfm` for `make check-site` and `make site` alone (ADR-0009).
+- **The Akku package is `src/`'s libraries and the LICENSE alone**, with Akku's
+  `unique-id/main.sls`. `make check-akku` installs it as a consumer would and holds it;
+  CI's `linux` job runs it and `make check-akku-publish`. Akku is 1.2.0, pinned in
+  `scripts/akku-tool.lock`. A release is published by `scripts/akku-publish`, signed with
+  the release key, only when the owner says so (ADR-0011, provisional).
 
 ## Docs
 

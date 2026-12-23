@@ -26,8 +26,15 @@ before starting slice work. When a slice merges, update **Now** and add a close-
   templates, squashed from
   [PR #9](https://github.com/Kiyomi-Computation-Systems/unique-id/pull/9) on 2026-11-25;
   its close-out is below. Private vulnerability reporting is on.
-- **Next:** publishing on Akku is the owner's call, and `akku publish` signs with the
-  owner's key. The items under **Open** are the known work.
+- **The Akku release is prepared** on the `akku` branch, under ADR-0011, still
+  Proposed: `make check-akku` installs the package as a consumer would and holds it to
+  `src/`'s libraries and the LICENSE, and `scripts/akku-publish`, tested by `make
+  check-akku-publish`, publishes. CI runs both. `make check-akku AKKU_REF=v0.1.0`
+  passes, so 0.1.0 goes out from its tag as it is.
+- **Next:** once that merges, and when the owner says so, publish 0.1.0 with
+  `scripts/akku-publish` from this host, which holds the release key; then check
+  `akku install unique-id` in an empty directory, and lead `README.org` and `docs/`
+  with it. The items under **Open** are the known work.
 
 ## Slices
 
@@ -65,9 +72,9 @@ before starting slice work. When a slice merges, update **Now** and add a close-
   passed every lane, the fork suite among them, on macOS 26.7.1 on arm64. It ran with
   Apple's GNU make 3.81, Homebrew's Chez 10.4.1, found as `chez`, and Guile 3.0.11.
   Nothing has run on an Intel Mac.
-- **Akku.** The package is not published. Akku 1.1.0 installed it into a clean project
-  on 2026-11-23, and a program using all three libraries ran on Chez and on Guile;
-  `akku publish` signs with the owner's key.
+- **Akku.** The package is not published; **Next** says how it will be. `make
+  check-akku` and `make check-akku-publish` have run on Linux alone; on a Mac the
+  second needs `gpg` (`brew install gnupg`).
 
 ## Close-outs
 

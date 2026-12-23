@@ -32,9 +32,9 @@ and `make dev` and `make dev-guile` start a REPL.
 
 ## The checks
 
-CI runs these on every pull request, on Linux: `make test` and
-`make check-pins` on amd64 and on arm64, and `make check-site` once. Keep them
-green:
+CI runs these on every pull request, on Linux: `make test`, `make check-pins`,
+`make check-akku` and `make check-akku-publish` on amd64 and on arm64, and
+`make check-site` once. Keep them green:
 
 - `make test`: the audits, then the tooling's suites on Chez, the library's
   suites on Chez and on Guile, and every example in `docs/` on both. It fails
@@ -44,6 +44,13 @@ green:
   link and anchor in `docs/` resolves. It needs `libcmark-gfm`
   (`apt install cmark-gfm`, `brew install cmark-gfm`), and fetches
   chez-cmark-gfm once.
+- `make check-akku`: installs the package with Akku into a project of its own,
+  as a user would, and fails unless exactly `src/`'s libraries and the LICENSE
+  land, and a program using all three runs on Chez and on Guile. Run
+  `make akku-deps` once first: it fetches the pinned Akku.
+- `make check-akku-publish`: tests the script that publishes to Akku, with
+  scratch keys and a stand-in for the archive, so nothing is sent. It needs
+  `gpg`.
 
 ## When you change…
 
@@ -71,7 +78,8 @@ green:
   fails until both are done.
 - **A new directory outside `src/`:** the Akku package is the libraries under
   `src/`. `.akkuignore` keeps every other directory out of it, by name at any
-  depth, so name the new one there too.
+  depth, so name the new one there too. `make check-akku` fails while a
+  library outside `src/` would install.
 
 ## Code
 

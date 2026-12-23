@@ -1,0 +1,179 @@
+#!/bin/sh
+# scripts/check-akku [REF]: installs this package with Akku 1.2.0 the way a
+# consumer would, and checks what lands on the consumer's library path.
+# `make check-akku` runs it on the working tree, and `make check-akku
+# AKKU_REF=TAG` on a tag.
+#
+# Akku's archive serves a package as `git archive` of its tag. So the package
+# here is `git archive` of REF, or, with no REF, of the working tree's tracked
+# files as they are on disk: `git stash create` snapshots uncommitted edits to
+# tracked files, and new files once `git add`ed. .gitattributes' export-ignore
+# rules apply. chez-srfi, the one dependency, is `git archive` of its
+# submodule at vendor/chez-srfi, which `make check-pins` holds at its pin.
+# Neither needs the network.
+#
+# `akku install` in this checkout would install it as the root project, which
+# takes every library, the suites' among them: only a dependency is filtered,
+# by .akkuignore and Akku's own rules. So the package is installed into a
+# consumer project of its own, under build/check-akku/, and:
+#
+#   1. the archive leaves out the design records and the agents'
+#      instructions (.plans, AGENTS.md);
+#   2. the package installs exactly the libraries git tracks under src/, a
+#      NAME/main.sls for each one-part name, which is Akku's link for
+#      Racket, and the LICENSE: no test, tool or site library, and no
+#      program. A library the archive leaves out fails here too;
+#   3. each dependency installs a library;
+#   4. a program using all three libraries, run with only the library path
+#      .akku/bin/activate sets, prints what it should on Chez and on Guile.
+#
+# It runs Akku through scripts/akku, Chez as $CHEZ and Guile as $GUILE.
+set -eu
+
+fail() { echo "check-akku: $*" >&2; exit 1; }
+
+[ "$#" -le 1 ] || { echo "usage: check-akku [REF]" >&2; exit 2; }
+ref=${1:-}
+root=$(cd "$(dirname "$0")/.." && pwd)
+work=$root/build/check-akku
+CHEZ=${CHEZ:-scheme}
+GUILE=${GUILE:-guile}
+
+command -v git >/dev/null 2>&1 || fail "git not found: the archives are git's"
+rm -rf "$work"
+mkdir -p "$work/pkg/unique-id" "$work/consumer"
+
+# The package as Akku's archive would serve it.
+if [ -n "$ref" ]; then
+  git -C "$root" rev-parse --verify --quiet "$ref^{commit}" >/dev/null ||
+    fail "$ref names no commit"
+  rev=$ref
+  what=$ref
+else
+  rev=$(git -C "$root" stash create)
+  rev=${rev:-HEAD}
+  what="the working tree"
+fi
+git -C "$root" archive --format=tar "$rev" > "$work/unique-id.tar"
+tar -xf "$work/unique-id.tar" -C "$work/pkg/unique-id"
+# The libraries git tracks under src/ at that commit, which the archive
+# should hold every one of.
+git -C "$root" ls-tree -r --name-only "$rev" -- src > "$work/src-files.txt"
+
+# 1. What the archive ships.
+tar -tf "$work/unique-id.tar" > "$work/archive.txt"
+awk -F/ '!seen[$1]++ { print $1 }' "$work/archive.txt" > "$work/archive-top.txt"
+for record in .plans AGENTS.md; do
+  ! grep -qxF "$record" "$work/archive-top.txt" ||
+    fail "the package would ship $record; .gitattributes must mark it export-ignore"
+done
+
+# The package's name and version, then one dependency per line, read from
+# the archive's own Akku.manifest as data.
+cat > "$work/manifest.ss" <<'EOF'
+(with-input-from-file "Akku.manifest"
+  (lambda ()
+    (let loop ()
+      (let ((d (read)))
+        (cond ((eof-object? d) (error 'check-akku "no akku-package form"))
+              ((and (pair? d) (eq? (car d) 'akku-package))
+               (display (car (cadr d))) (display " ")
+               (display (cadr (cadr d))) (newline)
+               (for-each (lambda (dep) (display (car dep)) (newline))
+                         (cond ((assq 'depends (cddr d)) => cdr)
+                               (else '()))))
+              (else (loop)))))))
+EOF
+manifest=$(cd "$work/pkg/unique-id" && "$CHEZ" -q --script "$work/manifest.ss") ||
+  fail "could not read the archive's Akku.manifest"
+package=$(echo "$manifest" | sed -n '1s/ .*//p')
+version=$(echo "$manifest" | sed -n '1s/.* //p')
+depends=$(echo "$manifest" | sed '1d')
+[ "$package" = unique-id ] || fail "the archive's Akku.manifest names the package '$package', not unique-id"
+
+lock="((name \"$package\") (location (directory \"$work/pkg/$package\")))"
+for dep in $depends; do
+  [ -e "$root/vendor/$dep/.git" ] ||
+    fail "the dependency $dep is not checked out at vendor/$dep: run 'make submodules'"
+  mkdir -p "$work/pkg/$dep"
+  git -C "$root/vendor/$dep" archive --format=tar HEAD > "$work/$dep.tar"
+  tar -xf "$work/$dep.tar" -C "$work/pkg/$dep"
+  lock="$lock ((name \"$dep\") (location (directory \"$work/pkg/$dep\")))"
+done
+
+cd "$work/consumer"
+cat > Akku.manifest <<EOF
+#!r6rs
+(import (akku format manifest))
+(akku-package ("check-akku-consumer" "0.0.0")
+  (synopsis "check-akku's consumer") (authors "check-akku") (license "MIT")
+  (depends ("$package" "^$version")))
+EOF
+cat > Akku.lock <<EOF
+#!r6rs
+(import (akku format lockfile))
+(projects $lock)
+EOF
+
+echo "check-akku: installing $package $version, from $what, and $depends"
+"$root/scripts/akku" install > install.log 2>&1 || { cat install.log >&2; fail "akku install failed"; }
+
+# 2. What this package installs: exactly the libraries git tracks under
+# src/, a NAME/main.sls beside each one-part name, and the LICENSE.
+awk -F '\t' -v p="$package" '$2 == p { print $1 "\t" $3 }' .akku/list | sort > installed.txt
+{ awk '/^src\/.*\.sls$/ {
+         sub(/^src\//, ""); print ".akku/lib/" $0 "\tr6rs-library"
+         if ($0 !~ /\//) { sub(/\.sls$/, ""); print ".akku/lib/" $0 "/main.sls\tr6rs-library" }
+       }' "$work/src-files.txt"
+  printf '.akku/notices/%s/LICENSE\tlegal-notice-file\n' "$package"; } | sort > expected.txt
+grep -q 'r6rs-library' expected.txt || fail "git tracks no src/*.sls at $what, so there is nothing to compare against"
+diff -u expected.txt installed.txt > installed.diff ||
+  { cat installed.diff >&2; fail "$package installs other files than src/'s libraries and its LICENSE (- missing, + extra)"; }
+
+# 3. Each dependency installed a library.
+for dep in $depends; do
+  awk -F '\t' -v p="$dep" '$2 == p && $3 == "r6rs-library"' .akku/list | grep -q . ||
+    fail "the dependency $dep installed no library"
+done
+
+# 4. A program using all three libraries, on each Scheme, with only the
+# library path activate sets. activate starts from R6RS_PATH, so that and
+# R7RS_PATH are cleared too. Guile's warnings go to stderr, which is kept but
+# not compared. The single quotes are deliberate: $0 is expanded by the inner
+# shell.
+cat > consumer.sps <<'EOF'
+#!r6rs
+(import (rnrs) (unique-id) (unique-id generator) (unique-id system))
+
+(define example (string->uuid "017F22E2-79B0-7CC3-98C4-DC0C0C07398F"))
+(define gen (make-system-uuid-generator))
+(define a (generate-v7 gen))
+(define b (generate-v7 gen))
+(define seen (make-hashtable (make-system-uuid-hash) uuid=?))
+(hashtable-set! seen a 'found)
+
+(write (list (uuid->string example)
+             (uuid-v7-timestamp example)
+             (uuid-version a)
+             (uuid-version (generate-v4 gen))
+             (uuid<? a b)
+             (hashtable-ref seen (string->uuid (uuid->string a)) #f)
+             (< (abs (- (uuid-v7-timestamp a) (system-clock))) 1000)))
+(newline)
+EOF
+want='("017f22e2-79b0-7cc3-98c4-dc0c0c07398f" 1645557742000 7 4 #t found #t)'
+
+# shellcheck disable=SC2016
+env -u CHEZSCHEMELIBDIRS -u CHEZSCHEMELIBEXTS -u R6RS_PATH -u R7RS_PATH \
+  sh -c '. .akku/bin/activate && exec "$0" --program consumer.sps' "$CHEZ" \
+  > chez.out 2> chez.err || { cat chez.err >&2; fail "the program failed on Chez with Akku's library path"; }
+[ "$(cat chez.out)" = "$want" ] || { cat chez.err >&2; fail "the program printed '$(cat chez.out)' on Chez, not '$want'"; }
+
+# shellcheck disable=SC2016
+env -u GUILE_LOAD_PATH -u GUILE_LOAD_COMPILED_PATH -u R6RS_PATH -u R7RS_PATH \
+  XDG_CACHE_HOME="$work/guile-cache" \
+  sh -c '. .akku/bin/activate && exec "$0" --r6rs --no-auto-compile consumer.sps' "$GUILE" \
+  > guile.out 2> guile.err || { cat guile.err >&2; fail "the program failed on Guile with Akku's library path"; }
+[ "$(cat guile.out)" = "$want" ] || { cat guile.err >&2; fail "the program printed '$(cat guile.out)' on Guile, not '$want'"; }
+
+echo "check-akku: $package $version, from $what, installs $(grep -c 'r6rs-library' installed.txt) libraries, src/'s and Akku's main.sls, and the LICENSE, and nothing else; the program ran on Chez and on Guile"
