@@ -29,15 +29,17 @@ before starting slice work. When a slice merges, update **Now** and add a close-
 - **The Akku release is prepared**, squashed from
   [PR #11](https://github.com/Kiyomi-Computation-Systems/unique-id/pull/11) on
   2026-12-22, under ADR-0011, which the owner accepted after the merge; its close-out
-  is below. `make check-akku`
-  installs the package as a consumer would and holds it to `src/`'s libraries and the
-  LICENSE, and `scripts/akku-publish`, tested by `make check-akku-publish`, publishes.
-  CI runs both. `make check-akku AKKU_REF=v0.1.0` passes, so 0.1.0 goes out from its
-  tag as it is.
-- **Next:** when the owner says so, publish 0.1.0 with
-  `scripts/akku-publish` from this host, which holds the release key; then check
-  `akku install unique-id` in an empty directory, and lead `README.org` and `docs/`
-  with it. The items under **Open** are the known work.
+  is below. `make check-akku` installs the package as a consumer would and holds it to
+  `src/`'s libraries and the LICENSE, and `scripts/akku-publish`, tested by `make
+  check-akku-publish`, publishes. CI runs both.
+- **0.1.0 is submitted to Akku.** On 2026-12-22, at the owner's word, `make check-akku
+  AKKU_REF=v0.1.0` passed, and `scripts/akku-publish` ran from `main` at `71b7acf`. The
+  release key alone signed, and the archive answered "Queued" for the `.key`, `.sig`
+  and `.akku`. The entry is `v0.1.0`, at `e0ed128`, at the GitHub URL. The index, last
+  rebuilt on 2026-12-05, does not list it yet.
+- **Next:** once the index lists 0.1.0, check `akku install unique-id` in an empty
+  directory, and lead `README.org` and `docs/` with it. The items under **Open** are
+  the known work.
 
 ## Slices
 
@@ -75,7 +77,7 @@ before starting slice work. When a slice merges, update **Now** and add a close-
   passed every lane, the fork suite among them, on macOS 26.7.1 on arm64. It ran with
   Apple's GNU make 3.81, Homebrew's Chez 10.4.1, found as `chez`, and Guile 3.0.11.
   Nothing has run on an Intel Mac.
-- **Akku.** The package is not published; **Next** says how it will be. `make
+- **Akku.** 0.1.0 is submitted, and not yet listed; **Next** says what follows. `make
   check-akku` and `make check-akku-publish` have run on Linux alone; on a Mac the
   second needs `gpg` (`brew install gnupg`).
 
