@@ -28,7 +28,8 @@ before starting slice work. When a slice merges, update **Now** and add a close-
   its close-out is below. Private vulnerability reporting is on.
 - **The Akku release is prepared**, squashed from
   [PR #11](https://github.com/Kiyomi-Computation-Systems/unique-id/pull/11) on
-  2026-12-22, under ADR-0011, still Proposed; its close-out is below. `make check-akku`
+  2026-12-22, under ADR-0011, which the owner accepted after the merge; its close-out
+  is below. `make check-akku`
   installs the package as a consumer would and holds it to `src/`'s libraries and the
   LICENSE, and `scripts/akku-publish`, tested by `make check-akku-publish`, publishes.
   CI runs both. `make check-akku AKKU_REF=v0.1.0` passes, so 0.1.0 goes out from its
@@ -84,7 +85,7 @@ before starting slice work. When a slice merges, update **Now** and add a close-
 
 - **The owner's ask:** prepare for an Akku release, making sure the test and site files
   stay out of the package, the way the sibling repositories do it.
-- **What merged** (ADR-0011, Proposed):
+- **What merged** (ADR-0011, accepted after the merge):
   - `make check-akku`: the package, as `git archive` of the working tree or of
     `AKKU_REF`, installed offline into a consumer project of its own, beside chez-srfi
     from `vendor/`. It fails unless the archive leaves out `.plans` and `AGENTS.md`;
