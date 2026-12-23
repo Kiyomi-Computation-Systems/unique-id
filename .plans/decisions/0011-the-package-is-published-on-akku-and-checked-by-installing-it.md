@@ -1,8 +1,9 @@
 # ADR-0011: The package is published on Akku, and checked by installing it as a consumer would
 
-- **Status:** Proposed. On 2026-12-22 the owner asked to prepare the Akku release, making
+- **Status:** Accepted. On 2026-12-22 the owner asked to prepare the Akku release, making
   sure the test and site files stay out of the package, the way the sibling repositories
-  do it. The rest was chosen with the work.
+  do it. The rest was chosen with the work, and the owner accepted the whole record on
+  2026-12-22, after the merge.
 - **Date:** 2026-12-22
 - **Scope:** what the package ships (`.akkuignore`, `.gitattributes`' `export-ignore`,
   `Akku.manifest`); `scripts/akku-tool.lock`, `scripts/akku`, `scripts/check-akku`,

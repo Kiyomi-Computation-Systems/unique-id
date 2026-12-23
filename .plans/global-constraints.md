@@ -73,7 +73,7 @@ provisional. They bind until that record is accepted or amended.
   `unique-id/main.sls`. `make check-akku` installs it as a consumer would and holds it;
   CI's `linux` job runs it and `make check-akku-publish`. Akku is 1.2.0, pinned in
   `scripts/akku-tool.lock`. A release is published by `scripts/akku-publish`, signed with
-  the release key, only when the owner says so (ADR-0011, provisional).
+  the release key, only when the owner says so (ADR-0011).
 
 ## Docs
 
