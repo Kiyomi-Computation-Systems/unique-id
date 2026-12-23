@@ -123,8 +123,29 @@
 * Builds and tests run on the host's Chez, found as `scheme` or `chez` on `PATH` or named
   by `CHEZ`, and the host's Guile 3, found as `guile` or `guile-3.0` or named by `GUILE`
   (ADR-0003). There is no development container.
-* The package will be published on Akku. `Akku.manifest` names chez-srfi, from the
-  version built from `SRFI_PIN` up (ADR-0008).
+* The package is for Akku. `Akku.manifest` names chez-srfi, from the version built from
+  `SRFI_PIN` up (ADR-0008), and the repository, `(location (git URL))`, that
+  `scripts/akku-publish` clones (ADR-0011).
+* **The package is `src/`'s libraries and the LICENSE, nothing else** (ADR-0011):
+  * Akku serves `git archive` of a tag. `.gitattributes` keeps `.plans` and `AGENTS.md`
+    out of it.
+  * Of what is left, a consumer's library path gets what Akku's scanner keeps: it skips
+    any path through `test` or `tests` itself, and installs programs only from `bin/`,
+    `demos/` or `programs/`. `.akkuignore` names every other top-level directory, and
+    `site` and `tools` matter today: without either, their libraries, and a fixture
+    program under `tools/`, would land on every consumer's path.
+  * Akku adds `unique-id/main.sls`, a link to `unique-id.sls`, for Racket.
+  * `make check-akku` installs the package, as `git archive` of the working tree, or of
+    `AKKU_REF`, into a consumer project of its own beside chez-srfi from `vendor/`,
+    offline. It fails unless exactly those files land, and a program using all three
+    libraries runs on Chez and on Guile with Akku's library path alone. CI runs it.
+* **Akku is 1.2.0**, pinned by sha256 in `scripts/akku-tool.lock`, fetched by `make
+  akku-deps` into `build/akku-tool`, and run from source by `scripts/akku`, with its
+  data and cache under `build/`. 1.1.0 knows only the archive's old signing key.
+* **`scripts/akku-publish` publishes**, run by hand on the host that holds the Kiyomi
+  Computation Systems release key, once the tag is pushed and `make check-akku
+  AKKU_REF=vVERSION` passes. `make check-akku-publish` tests it with nothing leaving the
+  machine, and CI runs it (ADR-0011).
 * The docs site needs chez-cmark-gfm, a dev dependency that `Akku.lock` pins at 2.0.0:
   `make site-deps` fetches it once into `build/akku`. It loads the system's
   `libcmark-gfm` (`apt install cmark-gfm`, `brew install cmark-gfm`), or the core and

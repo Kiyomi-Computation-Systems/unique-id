@@ -7,7 +7,9 @@ name: CI
 # (once, then cached), installs Ubuntu's Guile 3, and runs `make test`, which
 # runs check-help, check-suites, check-imports once src/ exists, and every
 # lane: the audits' suites on Chez, and the library suites on Chez and on
-# Guile.
+# Guile. Then it fetches the pinned Akku, installs the package as a consumer
+# would and checks what lands (`make check-akku`), and tests the publish
+# script with nothing leaving the machine (`make check-akku-publish`).
 #
 # `docs` runs on one image, with Ubuntu's own Chez 9.5.8 and cmark-gfm: it
 # checks the generator of the HTML site, then every page of docs/ for a dead
@@ -84,14 +86,16 @@ jobs:
 
       # make and git, which every later step runs; a C compiler for Chez,
       # which scripts/ci/build-chez.sh configures with no X11 or curses;
-      # curl, which fetches its tarball; coreutils, GNU timeout, which `make
-      # test` runs each suite under; guile-3.0, the Guile lane's Scheme, from
+      # curl, which fetches its tarball and Akku's; coreutils, GNU timeout,
+      # which `make test` runs each suite under, and sha256sum, which checks
+      # Akku's tarball; xz-utils, which unpacks it; gnupg, which signs in the
+      # publish script's test; guile-3.0, the Guile lane's Scheme, from
       # universe. Most are already on the image: naming them, before any step
       # uses them, keeps the job from depending on that.
       - name: Install toolchain
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends build-essential git curl coreutils guile-3.0
+          sudo apt-get install -y --no-install-recommends build-essential git curl coreutils xz-utils gnupg guile-3.0
 
       # GUILE names Ubuntu's binary by its path, as CHEZ does below: no
       # search of PATH, where another `guile` could come first.
@@ -179,6 +183,21 @@ jobs:
 
       - name: Test
         run: make test
+
+      # The Akku package: Akku 1.2.0 as scripts/akku-tool.lock pins it, then
+      # the package installed as a consumer would, from the archive Akku's
+      # would serve, and a program run on Akku's library path alone, on Chez
+      # and on Guile.
+      - name: Get Akku 1.2.0
+        run: make akku-deps
+
+      - name: Check the Akku package
+        run: make check-akku
+
+      # The publish script, on the Akku above, with scratch keys, a scratch
+      # repository and an archive that takes nothing. Nothing is published.
+      - name: Test the Akku publish script
+        run: make check-akku-publish
 
   # Match the Pages build on every pull request, so a release tag cannot be
   # the first place a documentation link, anchor, or native renderer fails.

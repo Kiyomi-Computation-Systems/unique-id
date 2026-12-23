@@ -160,7 +160,7 @@ docs_check = ( status=0; \
 
 # One physical line: check-help reads it with awk, and fails if it ends in a
 # backslash.
-.PHONY: help check-help submodules check-pins check-chez check-guile deps dev dev-guile run test test-chez test-guile test-tools check-suites check-imports check-tests check-lane-order check-docs reference site-deps site check-site clean
+.PHONY: help check-help submodules check-pins check-chez check-guile deps dev dev-guile run test test-chez test-guile test-tools check-suites check-imports check-tests check-lane-order check-docs reference site-deps site check-site akku-deps check-akku check-akku-publish clean
 
 .DEFAULT_GOAL := help
 
@@ -420,6 +420,29 @@ check-site: site-deps deps ## Test the site generator, then check every docs/ pa
 	@$(CHEZ) --libdirs $(SITE_LIBDIRS):tests:$(SRFI_LIBS) --program site/tests/site-render-unit.sps
 	@$(CHEZ) --libdirs .:tests:$(SRFI_LIBS) --program site/tests/site-check-fixtures.sps
 	@SITE_REF="$(SITE_REF)" $(CHEZ) --libdirs $(SITE_LIBDIRS) --program site/tests/site-check.sps
+
+# --- the Akku package ----------------------------------------------------------
+# Akku 1.2.0, the release for Chez Scheme, pinned by sha256 in
+# scripts/akku-tool.lock and run by scripts/akku, so every machine runs the
+# same Akku. Akku 1.1.0 knows only the archive's old signing key. `make
+# akku-deps` fetches it once, and again after `make clean`.
+akku-deps: ## (network, once) Get Akku 1.2.0 as scripts/akku-tool.lock pins it
+	@AKKU_LOCK=scripts/akku-tool.lock AKKU_DEST=$(BUILD_DIR)/akku-tool sh scripts/fetch-akku-lock akku
+
+# Installs the package, as Akku's archive would serve it, into a consumer
+# project of its own, beside chez-srfi from vendor/, and checks what lands
+# (scripts/check-akku). AKKU_REF names a tag or commit to check instead of the
+# working tree.
+AKKU_REF ?=
+check-akku: check-chez check-guile ## Install the package with Akku 1.2.0 as a consumer would; fail unless exactly src/'s libraries and the LICENSE land; AKKU_REF=<tag> checks a tag
+	@CHEZ="$(CHEZ)" GUILE="$(GUILE)" sh scripts/check-akku $(AKKU_REF)
+
+# Runs scripts/akku-publish with nothing leaving the machine
+# (scripts/check-akku-publish): scratch GnuPG keys, a scratch repository in
+# place of GitHub, and a curl that keeps each upload and sends nothing. It runs
+# the real Akku 1.2.0, so `make akku-deps` first.
+check-akku-publish: check-chez ## Test scripts/akku-publish with scratch keys, a scratch repository and an archive that takes nothing
+	@CHEZ="$(CHEZ)" sh scripts/check-akku-publish
 
 clean: ## Remove build/
 	rm -rf $(BUILD_DIR)

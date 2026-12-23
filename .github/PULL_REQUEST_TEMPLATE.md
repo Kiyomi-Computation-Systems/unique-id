@@ -16,3 +16,4 @@
 - [ ] `README.org` and `docs/` match, if what users see changed (`make check-site`)
 - [ ] `CHANGELOG.md` has an entry under `[Unreleased]`, if users can see the change
 - [ ] A moved chez-srfi pin is on a commit of its own, with `SRFI_PIN` and `Akku.manifest` (`make check-pins`)
+- [ ] The Akku package still installs `src/`'s libraries alone, if a new directory, `.akkuignore`, `.gitattributes` or `Akku.manifest` changed (`make check-akku`)

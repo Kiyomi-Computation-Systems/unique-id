@@ -17,6 +17,12 @@ release before 1.0.
   links CONTRIBUTING.md and SECURITY.md.
 - `make check-help` also fails when CONTRIBUTING.md, the pull-request template or the
   bug report quotes a `make` target the Makefile lacks.
+- `make check-akku`, which installs the package with Akku into a project of its own,
+  as a user would, and fails unless exactly the three libraries and the LICENSE land
+  and a program using them runs on Chez and on Guile. `make akku-deps` fetches the Akku
+  it runs, 1.2.0, pinned by sha256. `scripts/akku-publish` publishes a release to Akku,
+  signed with the release key, and `make check-akku-publish` tests it with nothing
+  sent. CI runs all three. `Akku.manifest` names the repository's location.
 
 ## [0.1.0] - 2026-11-23
 

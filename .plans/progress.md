@@ -26,8 +26,17 @@ before starting slice work. When a slice merges, update **Now** and add a close-
   templates, squashed from
   [PR #9](https://github.com/Kiyomi-Computation-Systems/unique-id/pull/9) on 2026-11-25;
   its close-out is below. Private vulnerability reporting is on.
-- **Next:** publishing on Akku is the owner's call, and `akku publish` signs with the
-  owner's key. The items under **Open** are the known work.
+- **The Akku release is prepared**, squashed from
+  [PR #11](https://github.com/Kiyomi-Computation-Systems/unique-id/pull/11) on
+  2026-12-22, under ADR-0011, still Proposed; its close-out is below. `make check-akku`
+  installs the package as a consumer would and holds it to `src/`'s libraries and the
+  LICENSE, and `scripts/akku-publish`, tested by `make check-akku-publish`, publishes.
+  CI runs both. `make check-akku AKKU_REF=v0.1.0` passes, so 0.1.0 goes out from its
+  tag as it is.
+- **Next:** when the owner says so, publish 0.1.0 with
+  `scripts/akku-publish` from this host, which holds the release key; then check
+  `akku install unique-id` in an empty directory, and lead `README.org` and `docs/`
+  with it. The items under **Open** are the known work.
 
 ## Slices
 
@@ -65,11 +74,62 @@ before starting slice work. When a slice merges, update **Now** and add a close-
   passed every lane, the fork suite among them, on macOS 26.7.1 on arm64. It ran with
   Apple's GNU make 3.81, Homebrew's Chez 10.4.1, found as `chez`, and Guile 3.0.11.
   Nothing has run on an Intel Mac.
-- **Akku.** The package is not published. Akku 1.1.0 installed it into a clean project
-  on 2026-11-23, and a program using all three libraries ran on Chez and on Guile;
-  `akku publish` signs with the owner's key.
+- **Akku.** The package is not published; **Next** says how it will be. `make
+  check-akku` and `make check-akku-publish` have run on Linux alone; on a Mac the
+  second needs `gpg` (`brew install gnupg`).
 
 ## Close-outs
+
+### The Akku release, prepared: PR #11, 2026-12-22
+
+- **The owner's ask:** prepare for an Akku release, making sure the test and site files
+  stay out of the package, the way the sibling repositories do it.
+- **What merged** (ADR-0011, Proposed):
+  - `make check-akku`: the package, as `git archive` of the working tree or of
+    `AKKU_REF`, installed offline into a consumer project of its own, beside chez-srfi
+    from `vendor/`. It fails unless the archive leaves out `.plans` and `AGENTS.md`;
+    exactly `src/`'s libraries, Akku's `unique-id/main.sls` and the LICENSE land; and
+    a program using all three libraries prints what it should on Chez and on Guile,
+    with Akku's library path alone.
+  - Akku 1.2.0, pinned in `scripts/akku-tool.lock`, fetched by `make akku-deps` and run
+    by `scripts/akku`. `scripts/akku-publish` and `make check-akku-publish`.
+    `Akku.manifest` names the repository's location, which the script clones.
+  - CI's `linux` job runs `akku-deps`, `check-akku` and `check-akku-publish`.
+    AGENTS.md, CONTRIBUTING.md, the PR template, the global constraints and
+    CHANGELOG.md say so. `.akkuignore` is unchanged.
+- **How it was built:** by me, with no agents. The tooling is jsonparse's, from its
+  ADR-0022, made one phase, with no container. Its check runs Guile too. byte-machine's
+  and chez-cmark-gfm's checks were read for comparison.
+- **Verified:**
+  - `make test` on Chez 10.4.0 and Guile 3.0.11. `make check-akku`, on the working tree
+    and on `v0.1.0`, on Guile 3.0.11 and 3.0.9, under dash.
+  - `make check-akku` fails, each for its reason, when:
+    - `site` or `tools` is dropped from `.akkuignore`;
+    - `.plans` or `AGENTS.md` loses `export-ignore`;
+    - a library is added outside `src/`, or a `src/` library is left out of the
+      archive;
+    - Guile cannot run, or the expected line is wrong;
+    - the ref names nothing.
+  - `make check-akku-publish`: 16 checks. Seven mutants of the script each fail it.
+  - The real `scripts/akku-publish`, answering `n` at Akku's prompt with a `curl` that
+    sends nothing first on `PATH`, showed `v0.1.0`'s entry, at `e0ed128` and the
+    GitHub URL. Nothing was signed or sent.
+  - CI on amd64 and arm64: Akku fetched, `check-akku` passed on Chez 10.4.1 and Guile
+    3.0.9, and `check-akku-publish` passed all its checks. The `docs` job passed too.
+- **Caught while building:**
+  - The first expected list came from the archive itself. So a library the archive
+    left out dropped out of the list too, and failed only when the program ran. It now
+    comes from git's tree at the commit.
+  - jsonparse's test pins Akku's pretty-printed entry. The longer chez-srfi range wraps
+    it at another place.
+- **Also learned:**
+  - Akku 1.2.0's scanner skips any path through a `test` or `tests` directory, and
+    some test-named files. It installs a program only from `bin/`, `demos/` or
+    `programs/`. For a one-part library name it adds `NAME/main.sls`, a link, which
+    is Racket's convention.
+  - Of `.akkuignore`'s names, only `site` and `tools` change what installs today.
+  - `git clone --branch` on an annotated tag warns `is not a commit!`. It is harmless:
+    the clone is at the tag's commit.
 
 ### The contributor docs: PR #9, 2026-11-25
 

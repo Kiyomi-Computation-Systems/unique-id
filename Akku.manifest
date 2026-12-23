@@ -8,12 +8,20 @@
 ;; the commit the submodule under vendor/ pins, which the suites run
 ;; against; Akku may pick a newer one. The suites' SRFI-64 comes from that
 ;; submodule too. The one dev dependency, chez-cmark-gfm, renders docs/ into
-;; the HTML site; Akku.lock pins it. .akkuignore keeps the docs, the site, the
-;; tests, the tooling and the plans out of the package.
+;; the HTML site; Akku.lock pins it.
+;;
+;; A consumer gets src/'s libraries and the LICENSE alone. Akku skips tests/
+;; itself, and .akkuignore leaves out site/ and tools/, whose libraries would
+;; otherwise land on every consumer's library path, and names the rest in case
+;; Akku's rules change. .gitattributes keeps the plans and AGENTS.md out of the
+;; archive. `make check-akku` installs the package as a consumer would and
+;; holds all of it. The location is the repository scripts/akku-publish
+;; clones, and the one Akku records.
 (akku-package ("unique-id" "0.1.0")
   (synopsis "UUIDs, versions 4 and 7 (RFC 9562), for R6RS Scheme")
   (authors "Kiyomi Computation Systems LLC")
   (homepage "https://github.com/Kiyomi-Computation-Systems/unique-id")
+  (location (git "https://github.com/Kiyomi-Computation-Systems/unique-id.git"))
   (license "BSD-3-Clause")
   (depends ("chez-srfi" "^0.0.0-akku.181.7879b52"))
   (depends/dev ("chez-cmark-gfm" "^2.0.0")))
